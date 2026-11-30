@@ -25,12 +25,13 @@ NoCopyPaste/
 ├── src/
 │   └── com/nocopypaste/
 │       ├── Order.java
+│       ├── OrderService.java
 │       └── Main.java
 ├── .gitignore
 └── README.md
 ```
 
-The `Order` class contains order data, constructor validation and total calculation. `Main` currently handles order processing, storage, searching and console output. The `out/` directory is generated during compilation and should not be committed.
+The `Order` class contains order data, constructor validation and total calculation. `OrderService` manages in-memory storage and business operations, returning data or propagating exceptions. `Main` creates and reuses the service, handles exceptions and displays results. The `out/` directory is generated during compilation and should not be committed.
 
 ## Learning journal
 
@@ -110,16 +111,89 @@ The order of summary entries may differ because `HashMap` does not guarantee ite
 - Simplify nested `try-catch` blocks into one when both failures require identical handling.
 - Use meaningful variable names and clear validation messages.
 
-These are review recommendations; their application to the final local source has not been independently verified.
+The latest shared source confirms the Map rename and simplified exception handling.
 
-### Day 2 — Planned
+### Day 2 — 29 November 2026
 
-- Separation of responsibilities
-- Service-layer design
-- Interfaces and implementation
-- Polymorphism
-- Dependency injection fundamentals
-- Streams and lambda expressions
+**Focus:** Separation of responsibilities and variable scope.
+
+**Status:** Exercise 2.1 completed.
+
+- Introduced `OrderService` and moved storage, order processing, searching and summary operations out of `Main`.
+- Used a private, final, non-static Map and public instance methods.
+- Kept `Order` unchanged and made `Main` coordinate the service calls.
+- Identified an accumulation bug: declaring `combinedValue` as an instance field caused repeated summary calls to produce 295001.00, 590002.00 and 885003.00 (predicted values).
+- Fixed the bug by declaring the accumulator locally inside the summary method. Repeated calls were verified on Day 3.
+
+**Revision:** Single Responsibility Principle (SRP), encapsulation, instance state, static vs instance members, narrowest necessary variable scope.
+
+### Day 3 — 30 November 2026
+
+**Focus:** Reusable service-layer design.
+
+**Status:** Exercise 2.2, Parts A–C completed.
+
+| Part | Implementation | Concepts to revise |
+| --- | --- | --- |
+| A | Changed `searchOrder()` to return an `Order` or `null`; moved display logic into a private helper in `Main`. | Return types, null handling, separation of presentation and business logic |
+| B | Changed `processOrder()` to return the created order; moved exception handling to the caller and passed the existing service into the helper method. | Exception propagation, object identity, instance state, explicit dependency passing |
+| C | Replaced service-side summary printing with `getAllOrders()`, `getOrderCount()` and `getCombinedTotal()`. | Collection conversion, defensive copying, reusable methods |
+
+#### Debugging lesson — Reuse the same service instance
+
+Creating `new OrderService()` inside the processing helper created a separate Map for each invocation. Duplicate IDs were accepted and the service used for summary and search remained empty. The fix was to create one service in `main()` and pass it into the helper. This introduces the idea of supplying a dependency rather than constructing it inside the consumer.
+
+#### Current service contract
+
+| Method | Return type | Behaviour |
+| --- | --- | --- |
+| `processOrder(...)` | `Order` | Validates, rejects duplicate IDs, stores and returns the order; throws `IllegalArgumentException` on validation or duplicate failure. |
+| `searchOrder(String orderId)` | `Order` | Returns the matching order or `null`. |
+| `getAllOrders()` | `List<Order>` | Returns a new `ArrayList` containing stored orders. |
+| `getOrderCount()` | `int` | Returns the number of stored orders. |
+| `getCombinedTotal()` | `BigDecimal` | Calculates the combined total using a local accumulator. |
+
+#### Quick revision notes — Days 2 and 3
+
+- `private` controls access, `static` controls class vs instance ownership, and `final` prevents reassignment.
+- Each service instance owns its own non-static Map. Reusing a reference is different from creating a new object.
+- Keep temporary calculations local; retain instance fields only when state must persist.
+- Services return data or throw exceptions; callers decide how to display or handle outcomes.
+- Catch each failed order independently so later orders can still be processed.
+- `ordersMap.values()` returns a collection view. `new ArrayList<>(ordersMap.values())` creates a shallow defensive copy: list changes do not change the Map, but the Order references are shared.
+- Use `values()` instead of `entrySet()` when keys are not needed. This is a suggested cleanup, not yet confirmed in the source.
+- The diamond operator (`<>`) lets Java infer generic types.
+
+#### Latest verified console output
+
+```text
+Order ORD001 successfully processed
+The order number : ORD002 failed because : Quantity should not be zero or less
+Order ORD003 successfully processed
+The order number : ORD001 failed because : Order ID Already exists
+--- Order Summary ---
+ORD003 : 205000.00
+ORD001 : 90001.00
+Successful orders : 2
+Combined total : 295001.00
+Search Result for Order : ORD003
+Customer : Peter
+Product : Mouse
+Quantity : 5
+Total Amount : 205000.00
+Order ORD005 not found
+
+Process finished with exit code 0
+```
+
+Verified using the shared console output; automated tests have not yet been introduced. Summary iteration order is not guaranteed.
+
+### Next exercises — Pending
+
+- Exercise 2.3: Interfaces and abstraction
+- Polymorphism and dependency injection fundamentals
+- Streams, lambda expressions and Optional
+- Maven project conversion and JUnit testing
 
 ## How to run
 

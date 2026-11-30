@@ -1,53 +1,42 @@
 package com.nocopypaste;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class OrderService {
 
     private final Map<String, Order> ordersMap = new HashMap<>();
 
-    public void processOrder(String orderNum, String customerName, String productName, int quantity, BigDecimal price) {
+    public Order processOrder(String orderNum, String customerName, String productName, int quantity, BigDecimal price) {
 
-        try{
-            Order order = new Order(orderNum, customerName, productName, quantity, price);
-            if (this.ordersMap.containsKey(order.getOrderId())) {
-                throw new IllegalArgumentException("Order ID already exists");
-            }
-            this.ordersMap.put(order.getOrderId(), order);
-            System.out.println("Order "+order.getOrderId() +" successfully processed");
-        }
-        catch(IllegalArgumentException e){
-            System.out.println("The order number : "+ orderNum +" failed because : " + e.getMessage());
-        }
+       Order orderProcessResult = new Order(orderNum, customerName, productName, quantity, price);
+       if(ordersMap.containsKey(orderProcessResult.getOrderId()))       {
+           throw new IllegalArgumentException("Order ID Already exists");
+       }
+           ordersMap.put(orderNum, orderProcessResult);
+           return orderProcessResult;
     }
 
-    public void searchOrder(String orderId){
-        System.out.println("Searching for "+ orderId);
-        Order orderSearch = this.ordersMap.get(orderId);
-        if(orderSearch != null)
-        {
-            System.out.println("\nCustomer: " + orderSearch.getCustomerName() +
-                    "\nProduct: "+ orderSearch.getProductName()+
-                    "\nQuantity: "+orderSearch.getQuantity()+
-                    "\nTotal amount: "+orderSearch.calculateTotalAmount()+"\n");
-        }
-        else{
-            System.out.println("Order not found");
-        }
+    public Order searchOrder(String orderId){
+        return this.ordersMap.get(orderId);
     }
 
-    public void printOrderSummary(){
+    public List<Order> getAllOrders(){
+        return  new ArrayList<>(ordersMap.values());
+    }
+
+    public int getOrderCount(){
+        return ordersMap.size();
+    }
+
+    public BigDecimal getCombinedTotal(){
         BigDecimal combinedValue = BigDecimal.ZERO;
-        System.out.println("--- Order Summary ---");
-        for(Map.Entry<String, Order> entry : this.ordersMap.entrySet()){
-            BigDecimal orderTotal = entry.getValue().calculateTotalAmount();
-            System.out.println(entry.getValue().getOrderId() +" : " + orderTotal);
-            combinedValue = combinedValue.add(orderTotal);
+        for(Order order : ordersMap.values()){
+            combinedValue = combinedValue.add(order.calculateTotalAmount());
         }
-
-        System.out.println("Successful orders : "+this.ordersMap.size());
-        System.out.println("Combined total : "+combinedValue);
+        return combinedValue;
     }
 }
