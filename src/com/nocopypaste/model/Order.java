@@ -1,4 +1,4 @@
-package com.nocopypaste;
+package com.nocopypaste.model;
 
 import java.math.BigDecimal;
 

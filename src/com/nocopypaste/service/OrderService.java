@@ -1,40 +1,45 @@
-package com.nocopypaste;
+package com.nocopypaste.service;
+
+import com.nocopypaste.model.Order;
+import com.nocopypaste.repository.OrderRepository;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 public class OrderService {
 
-    private final Map<String, Order> ordersMap = new HashMap<>();
+    private final OrderRepository repository;
+
+    public OrderService(OrderRepository repository)
+    {
+        this.repository = repository;
+    }
 
     public Order processOrder(String orderNum, String customerName, String productName, int quantity, BigDecimal price) {
 
        Order orderProcessResult = new Order(orderNum, customerName, productName, quantity, price);
-       if(ordersMap.containsKey(orderProcessResult.getOrderId()))       {
+       if(repository.isOrderExists(orderNum)){
            throw new IllegalArgumentException("Order ID Already exists");
        }
-           ordersMap.put(orderNum, orderProcessResult);
-           return orderProcessResult;
+        return repository.storingOrder(orderProcessResult);
     }
 
     public Order searchOrder(String orderId){
-        return this.ordersMap.get(orderId);
+        return repository.retrieveOrder(orderId);
     }
 
     public List<Order> getAllOrders(){
-        return  new ArrayList<>(ordersMap.values());
+        return  repository.retrieveAllOrder();
     }
 
     public int getOrderCount(){
-        return ordersMap.size();
+        return repository.countOrders();
     }
 
     public BigDecimal getCombinedTotal(){
         BigDecimal combinedValue = BigDecimal.ZERO;
-        for(Order order : ordersMap.values()){
+        List<Order> allOrders = repository.retrieveAllOrder();
+        for(Order order : allOrders){
             combinedValue = combinedValue.add(order.calculateTotalAmount());
         }
         return combinedValue;

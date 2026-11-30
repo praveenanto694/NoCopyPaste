@@ -1,12 +1,19 @@
 package com.nocopypaste;
 
+import com.nocopypaste.model.Order;
+import com.nocopypaste.repository.InMemoryOrderRepository;
+import com.nocopypaste.repository.OrderRepository;
+import com.nocopypaste.service.OrderService;
+
 import java.math.BigDecimal;
 
 public class Main {
 
     public static void main(String[] args){
 
-        OrderService orderService = new OrderService();
+        OrderRepository repository = new InMemoryOrderRepository();
+
+        OrderService orderService = new OrderService(repository);
 
         processOrder(orderService,"ORD001", "John", "Laptop", 2, new BigDecimal("45000.50"));
         processOrder(orderService,"ORD002", "David", "Keyboard", -3, new BigDecimal("1500.75"));
